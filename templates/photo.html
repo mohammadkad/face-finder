@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ im.path.replace('\\','/').split('/')[-1] }}{% endblock %}
+{% block content %}
+<p><a href="javascript:history.back()">← Back</a></p>
+<div class="photo-wrap">
+  <div>
+    <div class="stage" id="stage">
+      <img src="{{ url_for('media_view', image_id=im.id) }}" alt="">
+      {% for f in faces %}
+      <div class="box {{ '' if f.person_id else 'unk' }} {{ 'low' if f.person_id and f.status!='manual' and f.score < thr+0.05 }}" id="box{{ f.id }}"
+           style="left:{{ f.x1*100 }}%;top:{{ f.y1*100 }}%;width:{{ (f.x2-f.x1)*100 }}%;height:{{ (f.y2-f.y1)*100 }}%">
+        <span>{{ f.name or '?' }}{% if f.person_id and f.status!='manual' %} {{ f.score|pct }}{% endif %}</span></div>
+      {% endfor %}
+    </div>
+    <p class="small mute" style="word-break:break-all">{{ im.path }} · {{ im.width }}×{{ im.height }}
+      {% if not exists %}<b class="danger">(file no longer on disk)</b>{% endif %}</p>
+    <div class="row">
+      <a class="btn" href="{{ url_for('media_original', image_id=im.id) }}">Download original</a>
+      <form method="post" action="{{ url_for('reveal', image_id=im.id) }}"
+            onsubmit="fetch(this.action,{method:'POST'});return false"><button>Show in folder</button></form>
+    </div>
+  </div>
+
+  <div class="card-box" style="align-self:start">
+    <b>{{ faces|length }} face{{ '' if faces|length==1 else 's' }} detected</b>
+    {% for f in faces %}
+    <div class="facerow" onmouseover="document.getElementById('box{{ f.id }}').classList.add('hl')"
+         onmouseout="document.getElementById('box{{ f.id }}').classList.remove('hl')">
+      <img src="{{ url_for('media_face', fid=f.id) }}" alt="">
+      <div style="flex:1;min-width:0">
+        {% if f.person_id %}<a href="{{ url_for('person', pid=f.person_id) }}"><b>{{ f.name }}</b></a>
+          <span class="mute small">{{ 'set by you' if f.status=='manual' else f.score|pct ~ ' match' }}</span>
+        {% elif f.status=='manual' %}<b class="mute">not tracked</b> <span class="mute small">(set by you)</span>
+        {% else %}<b class="mute">unidentified</b>
+          {% if f.face_px < S.min_face_px %}<span class="small mute">(face too small)</span>{% endif %}{% endif %}
+        <form method="post" action="{{ url_for('face_assign', fid=f.id) }}">
+          <input type="text" name="name" list="people-list" placeholder="This is…" required>
+          <button>Set</button></form>
+        <div class="row small" style="margin-top:4px;gap:8px">
+          {% if f.status=='manual' %}
+            <form method="post" action="{{ url_for('face_reset', fid=f.id) }}"><button style="padding:2px 8px;font-size:12px">Back to automatic</button></form>
+          {% else %}
+            <form method="post" action="{{ url_for('face_clear', fid=f.id) }}"><button style="padding:2px 8px;font-size:12px">Not a tracked person</button></form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% else %}<p class="mute">No faces found in this photo.</p>{% endfor %}
+    <p class="small mute" style="margin-bottom:0">Names you set are remembered and also teach the matcher; press Re-match to apply them to other photos.</p>
+  </div>
+</div>
+{% endblock %}

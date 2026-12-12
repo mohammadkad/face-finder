@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import photo_grid, pager with context %}
+{% block content %}
+<h1>Search</h1>
+<form method="get" class="card-box">
+  <b>Who are you looking for?</b>
+  {% if plist %}
+  <div class="people-pick" style="margin:8px 0">
+    {% for p in plist %}
+    <label><input type="checkbox" name="p" value="{{ p.id }}" {{ 'checked' if p.id in a.ids }}>
+      <span>{{ p.name }}{% if p.is_auto %}<span class="badge">auto</span>{% endif %} <span class="mute small">({{ p.photos }})</span></span></label>
+    {% endfor %}
+  </div>
+  {% else %}<p class="mute">No people yet. Run a scan or add people first.</p>{% endif %}
+  <div class="row small">
+    <label class="inline"><input type="radio" name="mode" value="any" {{ 'checked' if a.mode!='all' }}> Any of them</label>
+    <label class="inline"><input type="radio" name="mode" value="all" {{ 'checked' if a.mode=='all' }}> All together in the same photo</label>
+    <label class="inline"><input type="checkbox" name="only" value="1" {{ 'checked' if a.only }}> Only them (nobody else identified)</label>
+    <label class="inline">Min. match
+      <select name="min" style="width:auto">{% for v,t in [(0,'any'),(0.45,'45%'),(0.55,'55%'),(0.65,'65%')] %}
+        <option value="{{ v }}" {{ 'selected' if a.minscore==v }}>{{ t }}</option>{% endfor %}</select></label>
+    <label class="inline">Sort
+      <select name="sort" style="width:auto">{% for v,t in [('date','newest'),('score','best match'),('path','file path')] %}
+        <option value="{{ v }}" {{ 'selected' if a.sort==v }}>{{ t }}</option>{% endfor %}</select></label>
+    <button class="primary">Search</button>
+  </div>
+</form>
+
+{% if searched %}
+  <div class="row" style="justify-content:space-between;margin-bottom:10px">
+    <h2 style="margin:0">{{ total }} photo{{ '' if total==1 else 's' }} found</h2>
+    {% if total %}<a class="btn" href="{{ url_for('export_csv', **request.args.to_dict(flat=False)) }}">Download list (CSV)</a>{% endif %}
+  </div>
+  {% if total %}
+  <details class="card-box small">
+    <summary><b>Copy these photos to a folder</b></summary>
+    <form method="post" action="{{ url_for('export_copy', **request.args.to_dict(flat=False)) }}" class="row" style="margin-top:10px">
+      <input type="text" name="dest" placeholder="Destination folder, e.g. D:\Found\Sara" style="flex:1;min-width:260px">
+      <label class="inline"><input type="checkbox" name="per_person" value="1"> one sub-folder per person</label>
+      <button>Copy</button>
+    </form>
+  </details>
+  {% endif %}
+  {{ photo_grid(cards) }}
+  {{ pager(page, pages) }}
+{% endif %}
+{% endblock %}

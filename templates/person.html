@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import photo_grid, pager with context %}
+{% block title %}{{ p.name }}{% endblock %}
+{% block content %}
+<h1>{{ p.name }}{% if p.is_auto %}<span class="badge">auto-discovered</span>{% endif %}</h1>
+
+<div class="card-box">
+  <div class="row" style="align-items:flex-end">
+    <form method="post" action="{{ url_for('person_rename', pid=p.id) }}" class="row" style="flex:1;min-width:260px">
+      <div style="flex:1"><label>{{ 'Give this person a name' if p.is_auto else 'Rename' }}</label>
+        <input type="text" name="name" list="people-list" value="{{ '' if p.is_auto else p.name }}" placeholder="Name (an existing name merges them)"></div>
+      <button class="primary">Save</button>
+    </form>
+    {% if others %}
+    <form method="post" action="{{ url_for('person_merge', pid=p.id) }}" class="row">
+      <select name="target" style="width:200px"><option value="">Same person as…</option>
+        {% for o in others %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}</select>
+      <button onclick="return confirm('Merge {{ p.name }} into the selected person?')">Merge</button>
+    </form>{% endif %}
+    <form method="post" action="{{ url_for('person_delete', pid=p.id) }}" onsubmit="return confirm('Remove {{ p.name }}? Photos on disk are not touched.')">
+      <button class="danger">Remove</button></form>
+  </div>
+</div>
+
+<div class="card-box">
+  <b>Reference photos ({{ refs|length }})</b>
+  <span class="small mute"> — more variety (angles, glasses, age) = better recognition</span>
+  <div class="row" style="margin:10px 0">
+    {% for r in refs %}
+    <div style="width:92px;position:relative" title="{{ r.path }}">
+      <img src="{{ url_for('media_ref', rid=r.id) }}" style="width:92px;height:92px;object-fit:cover;border-radius:8px;
+           {{ 'outline:3px solid #e0a030' if r.status in ('no_face','error') else ('outline:3px solid #e07a30' if r.status=='multi') }}">
+      <form method="post" action="{{ url_for('ref_delete', rid=r.id) }}" style="position:absolute;top:2px;right:2px">
+        <button style="padding:0 6px;font-size:12px;line-height:18px" title="remove">✕</button></form>
+      {% if r.status=='no_face' %}<div class="small" style="color:var(--warn)">no face</div>{% endif %}
+      {% if r.status=='multi' %}<div class="small" style="color:var(--warn)">{{ r.n_faces }} faces</div>{% endif %}
+    </div>
+    {% else %}<span class="mute small">No reference photos. Add some below (auto-discovered people are matched through their grouped faces).</span>{% endfor %}
+  </div>
+  <form method="post" action="{{ url_for('person_upload', pid=p.id) }}" enctype="multipart/form-data" class="row">
+    <input type="file" name="photos" accept="image/*" multiple required style="width:auto">
+    <button>Add reference photos</button>
+  </form>
+</div>
+
+<h2>{{ total }} photo{{ '' if total==1 else 's' }} with {{ p.name }}</h2>
+<form method="get" class="row small" style="margin-bottom:12px">
+  <label class="inline">Min. match
+    <select name="min" onchange="this.form.submit()" style="width:auto">
+      {% for v,t in [(0,'any'),(0.45,'45%'),(0.55,'55%'),(0.65,'65%')] %}<option value="{{ v }}" {{ 'selected' if minscore==v }}>{{ t }}</option>{% endfor %}
+    </select></label>
+  <label class="inline">Sort
+    <select name="sort" onchange="this.form.submit()" style="width:auto">
+      {% for v,t in [('date','newest'),('score','best match'),('path','file path')] %}<option value="{{ v }}" {{ 'selected' if sort==v }}>{{ t }}</option>{% endfor %}
+    </select></label>
+  <a class="btn" href="{{ url_for('search', p=p.id) }}">Search with others…</a>
+</form>
+{{ photo_grid(cards) }}
+{{ pager(page, pages) }}
+{% endblock %}

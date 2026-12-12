@@ -1,0 +1,31 @@
+{% macro photo_grid(cards, back=None) %}
+<div class="grid">
+{% for c in cards %}
+  {% set r = c.row %}
+  <div class="tile">
+    <a class="img" href="{{ url_for('photo', image_id=r.id) }}"><img loading="lazy" src="{{ url_for('media_thumb', image_id=r.id) }}" alt=""></a>
+    <div class="meta">
+      <div class="chips">
+        {% for f in c.faces if f.person_id %}
+          <span class="chip {{ 'low' if f.status!='manual' and (f.margin is not none and f.margin < S.ambiguity_margin or f.score < c.thr + 0.05) }}"
+                title="{{ f.score|pct }} match">{{ f.name }}</span>
+        {% endfor %}
+        {% set unk = c.faces|rejectattr('person_id')|list|length %}
+        {% if unk %}<span class="chip unk">+{{ unk }} unidentified</span>{% endif %}
+      </div>
+      <div class="mute small" style="margin-top:6px;word-break:break-all" title="{{ r.path }}">{{ r.path.replace('\\','/').split('/')[-1] }}</div>
+    </div>
+  </div>
+{% endfor %}
+</div>
+{% endmacro %}
+
+{% macro pager(page, pages) %}
+{% if pages > 1 %}
+<div class="pager">
+  {% if page > 1 %}<a class="btn" href="{{ page_url(page-1) }}">← Prev</a>{% endif %}
+  <span class="mute">Page {{ page }} / {{ pages }}</span>
+  {% if page < pages %}<a class="btn" href="{{ page_url(page+1) }}">Next →</a>{% endif %}
+</div>
+{% endif %}
+{% endmacro %}

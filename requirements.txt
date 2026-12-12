@@ -1,0 +1,6 @@
+flask>=3.0
+insightface>=0.7.3
+onnxruntime>=1.17        # for NVIDIA GPU use onnxruntime-gpu instead
+numpy
+pillow
+pillow-heif              # optional: iPhone .heic photos

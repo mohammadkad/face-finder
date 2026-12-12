@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Face Finder{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header><div class="in">
+  <a class="brand" href="{{ url_for('index') }}">Face Finder</a>
+  <nav>
+    <a href="{{ url_for('index') }}" class="{{ 'on' if request.endpoint=='index' }}">Dashboard</a>
+    <a href="{{ url_for('people') }}" class="{{ 'on' if request.endpoint in ('people','person') }}">People</a>
+    <a href="{{ url_for('search') }}" class="{{ 'on' if request.endpoint=='search' }}">Search</a>
+    <a href="{{ url_for('unknown') }}" class="{{ 'on' if request.endpoint=='unknown' }}">Unknown faces</a>
+    <a href="{{ url_for('settings') }}" class="{{ 'on' if request.endpoint=='settings' }}">Settings</a>
+  </nav>
+  <span class="spacer"></span>
+  <span id="navjob" class="small mute"></span>
+</div></header>
+<main>
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+  {% endwith %}
+
+  {% if dirty and not job.running %}
+  <div class="banner">
+    <span>Changes are waiting to be applied (new reference photos, manual edits or settings).</span>
+    <form method="post" action="{{ url_for('start_job', kind='rematch') }}"><button class="primary">Re-match now</button></form>
+  </div>
+  {% endif %}
+
+  <datalist id="people-list">{% for n in all_names %}<option value="{{ n }}">{% endfor %}</datalist>
+  {% block content %}{% endblock %}
+</main>
+<script>
+(function(){
+  var wasRunning = {{ 'true' if job.running else 'false' }};
+  function fmt(s){s=Math.round(s);var m=Math.floor(s/60);return m? m+'m '+(s%60)+'s' : s+'s';}
+  function tick(){
+    fetch('{{ url_for("api_status") }}').then(r=>r.json()).then(d=>{
+      var j=d.job, nav=document.getElementById('navjob');
+      nav.textContent = j.running ? ('⏳ '+j.phase+(j.total? ' '+j.done+'/'+j.total:'')) : '';
+      var box=document.getElementById('jobbox');
+      if(box){
+        var pct = j.total? Math.min(100, 100*j.done/j.total) : (j.running? 5:0);
+        document.getElementById('jobbar').style.width = pct+'%';
+        var el = j.started? ((j.running? Date.now()/1000 : j.finished) - j.started) : 0;
+        var eta = (j.running && j.total && j.done>5)? ' · about '+fmt(el*(j.total-j.done)/j.done)+' left' : '';
+        document.getElementById('jobtxt').textContent = j.running
+          ? (j.phase + (j.total? ' — '+j.done+' / '+j.total : '') + eta + (j.message? '  ·  '+j.message:''))
+          : (j.error? '' : (j.summary || 'Idle'));
+        document.getElementById('joberr').textContent = j.error || '';
+        document.getElementById('jobrun').style.display = j.running? 'flex':'none';
+        document.getElementById('jobidle').style.display = j.running? 'none':'flex';
+        ['st_images','st_faces','st_named','st_auto','st_unknown'].forEach(function(k){
+          var e=document.getElementById(k); if(e) e.textContent = d.stats[k.slice(3)];});
+      }
+      if(wasRunning && !j.running){ location.reload(); }
+      wasRunning = j.running;
+      setTimeout(tick, j.running? 1000 : 10000);
+    }).catch(function(){ setTimeout(tick, 5000); });
+  }
+  tick();
+})();
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

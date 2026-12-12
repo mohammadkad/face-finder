@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager with context %}
+{% block content %}
+<h1>Unidentified faces</h1>
+<p class="mute small">{{ total }} faces that match nobody (largest and sharpest first). Click a face to open its photo and name it.
+Naming a few of these, then pressing <b>Re-match</b>, finds that person everywhere.</p>
+<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(110px,1fr))">
+{% for f in faces %}
+  <a class="tile" href="{{ url_for('photo', image_id=f.image_id) }}#box{{ f.id }}" title="{{ f.path }}" style="color:inherit">
+    <span class="img"><img loading="lazy" src="{{ url_for('media_face', fid=f.id) }}" alt=""></span></a>
+{% else %}<p class="mute">Nothing here.</p>{% endfor %}
+</div>
+{{ pager(page, pages) }}
+{% endblock %}

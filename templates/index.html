@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Dashboard</h1>
+
+<div class="card-box" id="jobbox">
+  <div id="jobrun" class="row" style="display:{{ 'flex' if job.running else 'none' }};flex-direction:column;align-items:stretch">
+    <div class="bar"><i id="jobbar"></i></div>
+    <div class="row" style="justify-content:space-between">
+      <span id="jobtxt" class="small"></span>
+      <form method="post" action="{{ url_for('cancel_job') }}"><button class="danger">Stop</button></form>
+    </div>
+  </div>
+  <div id="jobidle" class="row" style="display:{{ 'none' if job.running else 'flex' }}">
+    <form method="post" action="{{ url_for('start_job', kind='scan') }}"><button class="primary">Scan photos</button></form>
+    <form method="post" action="{{ url_for('start_job', kind='sync') }}"><button title="Re-read people/ folder and re-match">Sync reference photos</button></form>
+    <form method="post" action="{{ url_for('start_job', kind='rematch') }}"><button title="Only recompute matches (fast)">Re-match</button></form>
+    <form method="post" action="{{ url_for('start_job', kind='force') }}"
+          onsubmit="return confirm('Forget the index and re-scan every photo? Your manual face labels are lost.')">
+      <button class="danger">Full re-scan</button></form>
+    <span id="jobtxt" class="small mute"></span>
+  </div>
+  <div id="joberr" class="small danger" style="margin-top:8px;white-space:pre-wrap"></div>
+  {% if not S.source_dirs %}
+  <p class="small" style="margin-bottom:0">No source folder yet — <a href="{{ url_for('settings') }}">open Settings</a> and add the folder with your photos.</p>
+  {% else %}
+  <p class="small mute" style="margin:10px 0 0">Scanning: {{ S.source_dirs|join('  ·  ') }} (all sub-folders). Only new or changed photos are processed on later scans.</p>
+  {% endif %}
+</div>
+
+<div class="stats">
+  <div class="stat"><b id="st_images">{{ stats.images }}</b><span>photos scanned</span></div>
+  <div class="stat"><b id="st_faces">{{ stats.faces }}</b><span>faces found</span></div>
+  <div class="stat"><b id="st_named">{{ stats.named }}</b><span>named people</span></div>
+  <div class="stat"><b id="st_auto">{{ stats.auto }}</b><span>auto-discovered people</span></div>
+  <div class="stat"><b id="st_unknown">{{ stats.unknown }}</b><span>unidentified faces</span></div>
+</div>
+
+<h2>How it works</h2>
+<div class="card-box small">
+  <ol style="margin:0;padding-left:20px">
+    <li><b>Settings</b> → add your photo folder(s). Sub-folders are included.</li>
+    <li><b>Scan photos</b>. Every face is detected and stored. People who appear often are <b>discovered automatically</b> as “Person 001…”.</li>
+    <li>On <b>People</b>, rename an auto person (click it, type the real name) or <b>add a person</b> manually with several photos of him/her.
+        You can also just drop photos into <code>people/&lt;Name&gt;/</code> and press <i>Sync</i>.</li>
+    <li>On <b>Search</b>, tick one or more people. “Any” = photos with at least one of them; “All” = photos where they are together.</li>
+    <li>Wrong match? Open the photo, name the face yourself, or mark it “not a tracked person”.</li>
+  </ol>
+</div>
+
+{% if stats.errors %}
+<h2>Unreadable files ({{ stats.errors }})</h2>
+<div class="card-box small">
+  {% for e in errors %}<div class="mute" style="word-break:break-all">{{ e.path }} — {{ e.error }}</div>{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

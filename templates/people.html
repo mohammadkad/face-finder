@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% macro person_tile(p) %}
+<a class="tile" href="{{ url_for('person', pid=p.id) }}" style="color:inherit;text-decoration:none">
+  <span class="img">
+    {% if p.cover_ref %}<img loading="lazy" src="{{ url_for('media_ref', rid=p.cover_ref) }}" alt="">
+    {% elif p.cover_face %}<img loading="lazy" src="{{ url_for('media_face', fid=p.cover_face) }}" alt="">{% endif %}
+  </span>
+  <span class="meta"><span class="name">{{ p.name }}{% if p.is_auto %}<span class="badge">auto</span>{% endif %}</span>
+    <span class="mute">{{ p.photos }} photo{{ '' if p.photos==1 else 's' }}{% if p.refs %} · {{ p.refs }} ref{% endif %}</span></span>
+</a>
+{% endmacro %}
+{% block content %}
+<h1>People</h1>
+
+<div class="card-box">
+  <b>Add a person manually</b>
+  <form method="post" action="{{ url_for('people_new') }}" enctype="multipart/form-data">
+    <div class="row" style="align-items:flex-end">
+      <div style="flex:1;min-width:200px"><label>Name</label><input type="text" name="name" required placeholder="e.g. Sara"></div>
+      <div style="flex:2;min-width:260px"><label>Photos (5–20 clear photos, different angles / years work best)</label>
+        <input type="file" name="photos" accept="image/*" multiple required></div>
+      <button class="primary">Add</button>
+    </div>
+    <p class="small mute" style="margin:8px 0 0">Equivalent to creating <code>people/&lt;Name&gt;/</code> and putting the photos there.
+      Group photos are fine: the largest face is used (the warning tells you if several faces were found).</p>
+  </form>
+</div>
+
+<h2>Named people ({{ named|length }})</h2>
+{% if named %}<div class="grid">{% for p in named %}{{ person_tile(p) }}{% endfor %}</div>
+{% else %}<p class="mute">None yet. Add one above, or rename an automatically discovered person below.</p>{% endif %}
+
+<h2>Discovered automatically ({{ auto|length }})</h2>
+<p class="mute small">Groups of faces that look like the same person. Click one to give it a name — it then becomes a named person.</p>
+{% if auto %}<div class="grid">{% for p in auto %}{{ person_tile(p) }}{% endfor %}</div>
+{% else %}<p class="mute">Nothing discovered yet — run a scan.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% macro num(key, label, hint, step='any') %}
+<div style="min-width:220px;flex:1"><label>{{ label }}</label>
+  <input type="number" step="{{ step }}" name="{{ key }}" value="{{ s[key] }}"><div class="small mute">{{ hint }}</div></div>
+{% endmacro %}
+{% block content %}
+<h1>Settings</h1>
+<form method="post">
+<div class="card-box">
+  <label style="margin-top:0">Source folders to scan (one per line, sub-folders included)</label>
+  <textarea name="source_dirs" placeholder="D:\Photos&#10;E:\Backup\Pictures">{{ s.source_dirs|join('\n') }}</textarea>
+  <label>Reference folder (people/&lt;Name&gt;/photo.jpg)</label>
+  <input type="text" name="people_dir" value="{{ s.people_dir }}">
+  <label>Folder names never entered (one per line)</label>
+  <textarea name="skip_dirs">{{ s.skip_dirs|join('\n') }}</textarea>
+</div>
+
+<div class="card-box">
+  <b>Matching</b>
+  <div class="row">
+    {{ num('match_threshold','Match threshold','Higher = fewer false matches, more misses. 0.35–0.50 is typical.','0.01') }}
+    {{ num('top_k','Top-k references','Score = average of the best k reference photos.','1') }}
+    {{ num('min_face_px','Smallest face (px)','Tiny background faces are ignored.','1') }}
+    {{ num('min_det_score','Min. detection confidence','','0.01') }}
+  </div>
+  <label class="inline" style="margin-top:12px"><input type="checkbox" name="auto_discover" {{ 'checked' if s.auto_discover }}>
+    Automatically discover people (group unknown faces)</label>
+  <div class="row">
+    {{ num('cluster_threshold','Grouping strictness','Higher = stricter grouping (may split one person in two; you can merge).','0.01') }}
+    {{ num('merge_threshold','Auto-merge groups above','','0.01') }}
+    {{ num('min_cluster_size','Min. photos for a discovered person','','1') }}
+    {{ num('cluster_min_face_px','Smallest face used for discovery (px)','','1') }}
+  </div>
+</div>
+
+<div class="card-box">
+  <b>Detector &amp; speed</b>
+  <div class="row">
+    <div style="min-width:220px;flex:1"><label>Model</label>
+      <select name="model_name">{% for m,t in [('buffalo_l','buffalo_l — most accurate (default)'),('buffalo_s','buffalo_s — faster'),('buffalo_sc','buffalo_sc — fastest')] %}
+        <option value="{{ m }}" {{ 'selected' if s.model_name==m }}>{{ t }}</option>{% endfor %}</select></div>
+    <div style="min-width:220px;flex:1"><label>GPU</label>
+      <select name="use_gpu">{% for m in ['auto','yes','no'] %}<option {{ 'selected' if s.use_gpu==m }}>{{ m }}</option>{% endfor %}</select>
+      <div class="small mute">GPU needs <code>pip install onnxruntime-gpu</code>.</div></div>
+    {{ num('det_size','Detector size','640–800 is fast; 1024–1280 finds smaller faces.','32') }}
+    {{ num('max_image_side','Downscale photos to (px)','','100') }}
+    {{ num('workers','Loader threads','','1') }}
+    {{ num('min_image_side','Skip images smaller than (px)','','1') }}
+    {{ num('min_file_kb','Skip files smaller than (KB)','','1') }}
+  </div>
+  <p class="small mute">Changes to the detector or size apply to photos scanned afterwards; use “Full re-scan” to redo all.</p>
+</div>
+<button class="primary">Save settings</button>
+</form>
+{% endblock %}
