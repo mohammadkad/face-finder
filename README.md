@@ -57,5 +57,8 @@ Speed: roughly 3–8 photos/s on a modern CPU at detector size 800 (≈ 10k phot
 `people/` reference photos · `data/` index, thumbnails (delete to reset).
 Your photos are only read, never modified. Server listens on 127.0.0.1 only.
 
+## Inspiration
+- Inspired by MariyaSha's real-time face recognition project (https://github.com/MariyaSha/FaceRecognition) that combines YOLO detection with OpenCV's LBPH recognizer
+
 ## Authors
 Mohammad Kadkhodaei + Claude
